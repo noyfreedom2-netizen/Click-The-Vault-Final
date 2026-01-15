@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Warehouse | Click Love</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        :root { 
+            --bg-black: #050505; 
+            --glow-gold: rgba(212, 175, 55, 0.6);
+            --glow-rose: rgba(183, 110, 121, 0.6);
+            --glow-truth: rgba(139, 0, 0, 0.7);
+            --glow-eternal: rgba(255, 255, 255, 0.6);
+        }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+        body { background-color: var(--bg-black); color: white; font-family: 'Segoe UI', sans-serif; margin: 0; display: flex; justify-content: center; align-items: center; min-height: 100vh; overflow: hidden; }
+
+        /* --- INTRO SCREEN --- */
+        #intro-screen { position: fixed; inset: 0; background: black; z-index: 5000; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 40px; transition: opacity 2s ease; }
+        .intro-quote { opacity: 0; transform: translateY(20px); transition: all 1.5s ease; margin-bottom: 25px; letter-spacing: 3px; font-weight: 300; font-size: 15px; color: #aaa; }
+        .intro-quote.visible { opacity: 1; transform: translateY(0); }
+        .intro-quote.highlight { color: #fff; font-size: 18px; letter-spacing: 8px; }
+        
+        #loading-info { color: #444; font-size: 10px; letter-spacing: 2px; margin-top: 30px; transition: 0.5s; }
+        #start-btn { opacity: 0; background: transparent; border: 1px solid #fff; color: #fff; padding: 15px 45px; cursor: pointer; letter-spacing: 4px; transition: 1.5s; text-transform: uppercase; margin-top: 20px; display: none; }
+        #start-btn.visible { opacity: 1; display: block; animation: pulseBtn 2s infinite; }
+
+        @keyframes pulseBtn { 0% { box-shadow: 0 0 5px #fff; } 50% { box-shadow: 0 0 20px #fff; } 100% { box-shadow: 0 0 5px #fff; } }
+
+        /* --- DEEP TALK OVERLAY (NEW) --- */
+        #deep-talk-overlay {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.95); z-index: 4000;
+            display: flex; justify-content: center; align-items: center;
+            opacity: 0; pointer-events: none; transition: opacity 1.5s; padding: 30px;
+        }
+        #deep-talk-overlay.active { opacity: 1; pointer-events: auto; }
+        .deep-content { 
+            text-align: center; max-width: 400px; width: 100%;
+            border: 1px solid rgba(255,255,255,0.1); padding: 40px 20px;
+            border-radius: 15px; background: radial-gradient(circle, #1a1a1a 0%, #000 100%);
+            box-shadow: 0 0 30px rgba(212, 175, 55, 0.1);
+            transform: translateY(20px); opacity: 0; transition: all 1s;
+        }
+        #deep-talk-overlay.active .deep-content { transform: translateY(0); opacity: 1; }
+        
+        #deep-msg {
+            color: #eee; font-size: 16px; line-height: 1.8; letter-spacing: 1.5px;
+            margin: 25px 0; font-weight: 300;
+        }
+        #deep-icon { font-size: 30px; margin-bottom: 10px; animation: floatIcon 3s ease-in-out infinite; }
+        @keyframes floatIcon { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+        
+        .deep-btn {
+            background: transparent; border: 1px solid #666; color: #aaa;
+            padding: 12px 35px; border-radius: 30px; cursor: pointer;
+            transition: 0.3s; letter-spacing: 2px; text-transform: uppercase; font-size: 11px;
+        }
+        .deep-btn:hover { border-color: #d4af37; color: #fff; box-shadow: 0 0 15px rgba(212, 175, 55, 0.3); }
+
+        /* --- SUNFLOWER SYSTEM --- */
+        .sunflower-box { margin-bottom: 10px; transition: all 1s ease; }
+        #sunflower-emoji { font-size: 20px; transition: all 1s cubic-bezier(0.175, 0.885, 0.32, 1.275); display: inline-block; }
+        #sunflower-msg { font-size: 11px; color: #888; letter-spacing: 1px; margin-top: 5px; min-height: 1.2em; font-style: italic; }
+
+        /* --- CARD SYSTEM --- */
+        #warehouse-app { text-align: center; width: 100%; max-width: 450px; opacity: 0; transition: opacity 1.5s; padding: 20px; display: none; }
+        #warehouse-app.active { display: block; opacity: 1; }
+        .tracker-info { font-size: 10px; color: #666; letter-spacing: 3px; margin-bottom: 15px; text-transform: uppercase; }
+        
+        .card-container { position: relative; width: 100%; max-width: 300px; aspect-ratio: 2/3; margin: 0 auto 25px; border-radius: 18px; transition: all 0.6s cubic-bezier(0.23, 1, 0.32, 1); }
+        .card-image-layer { width: 100%; height: 100%; border-radius: 18px; background-size: contain; background-position: center; background-repeat: no-repeat; animation: pulseGlow 2.5s infinite alternate; }
+
+        @keyframes pulseGlow {
+            0% { box-shadow: 0 0 15px var(--current-glow); }
+            100% { box-shadow: 0 0 40px var(--current-glow), 0 0 10px rgba(255,255,255,0.2); }
+        }
+
+        .tier-1 { --current-glow: var(--glow-gold); }
+        .tier-2 { --current-glow: var(--glow-rose); }
+        .tier-3 { --current-glow: var(--glow-truth); }
+        .tier-4 { --current-glow: var(--glow-eternal); }
+
+        .controls { display:flex; justify-content: center; gap: 15px; }
+        .nav-btn { padding: 14px 0; width: 115px; border-radius: 30px; border: 1px solid #333; background: transparent; color: white; cursor: pointer; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; }
+        .btn-next { background: white !important; color: black !important; border: none !important; font-weight: bold; }
+
+        /* --- FINAL SCREEN --- */
+        #final-overlay { position: fixed; inset: 0; background: radial-gradient(circle at center, #1a1a1a 0%, #000 95%); display: flex; justify-content: center; align-items: center; z-index: 1000; opacity: 0; pointer-events: none; transition: opacity 2s; padding: 20px; }
+        #final-overlay.active { opacity: 1; pointer-events: auto; }
+        .final-box { padding: 30px 20px; width: 100%; max-width: 420px; background: rgba(0,0,0,0.98); border: 1px solid #333; text-align: center; border-radius: 12px; box-shadow: 0 0 60px rgba(212, 175, 55, 0.15); }
+        
+        #final-sunflower { font-size: 70px; margin: 10px 0; filter: drop-shadow(0 0 20px rgba(255,215,0,0.5)); animation: sunflowerBloom 2s ease-out; }
+        @keyframes sunflowerBloom { 0% { transform: scale(0); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+
+        .impact-text { font-size: 18px; letter-spacing: 2px; color: #fff; margin-bottom: 5px; font-weight: 400; }
+        .sub-impact { font-size: 12px; color: #aaa; margin-bottom: 20px; line-height: 1.6; }
+
+        textarea { width: 100%; height: 80px; background: rgba(255,255,255,0.03); color: white; border: 1px solid #444; margin: 10px 0; padding: 12px; text-align: center; font-family: inherit; resize: none; border-radius: 5px; }
+        .sig-container { display: flex; gap: 10px; margin-bottom: 20px; }
+        .sig-canvas { width: 100%; height: 70px; background: #000; border: 1px solid #222; border-radius: 4px; touch-action: none; }
+        #seal-btn { background: #fff; color: #000; width: 100%; padding: 16px; border: none; font-weight: bold; cursor: pointer; letter-spacing: 4px; text-transform: uppercase; transition: 0.3s; }
+        .flash { position: fixed; inset: 0; background: white; z-index: 6000; opacity: 0; pointer-events: none; transition: opacity 0.5s; }
+    </style>
+</head>
+<body>
+
+<audio id="bg-music" loop preload="auto"></audio>
+<audio id="click-sfx" preload="auto"></audio>
+<div id="flash-effect" class="flash"></div>
+
+<div id="intro-screen">
+    <div id="intro-text-container">
+        <p class="intro-quote" id="q1">ยินดีต้อนรับสู่พื้นที่ส่วนตัวของคุณ</p>
+        <p class="intro-quote" id="q2">วางโลกภายนอกไว้ชั่วคราว</p>
+        <p class="intro-quote" id="q3">แล้วใช้เวลาฟังเสียงหัวใจของกันและกัน</p>
+        <p class="intro-quote highlight" id="q4">WAREHOUSE</p>
+    </div>
+    <div id="loading-info">PRELOADING WAREHOUSE ASSETS...</div>
+    <button id="start-btn" onclick="startExperience()">OPEN YOUR HEART</button>
+</div>
+
+<div id="deep-talk-overlay">
+    <div class="deep-content">
+        <div id="deep-icon">✨</div>
+        <p id="deep-msg">
+            "พื้นที่ตรงนี้ไม่มีคำว่าผิดหรือถูก...<br>
+            มีแต่คำว่า <b>'เข้าใจ'</b>"
+        </p>
+        <button class="deep-btn" onclick="confirmDeepTalk()">ฉันพร้อมแล้ว</button>
+    </div>
+</div>
+
+<div id="warehouse-app">
+    <div class="sunflower-box">
+        <div id="sunflower-emoji">🌱</div>
+        <div id="sunflower-msg">ความรักของเรากำลังเริ่มผลิบาน...</div>
+    </div>
+    <div class="tracker-info">
+        CARD: <span id="card-count">1</span>/40 | SKIPPED: <span id="skip-count">0</span>
+    </div>
+    <div id="card-wrapper" class="card-container tier-1">
+        <div id="card-image" class="card-image-layer"></div>
+    </div>
+    <div class="controls">
+        <button class="nav-btn" onclick="handleSkip()">Skip</button>
+        <button class="nav-btn btn-next" onclick="handleNext()">Next Card</button>
+    </div>
+</div>
+
+<div id="final-overlay">
+    <div class="final-box" id="capture-area">
+        <div id="final-sunflower">🌻</div>
+        <div class="impact-text">ขอบคุณที่อยู่ด้วยกันนะ</div>
+        <div class="sub-impact">
+            เพราะโลกใบนี้หมุนเร็วเหลือเกิน... <br>
+            ขอบคุณที่ยอมหยุดเวลาไว้ตรงนี้ เพื่อฟังเสียงของฉัน
+        </div>
+        
+        <div style="font-size: 9px; color: #555; letter-spacing: 2px; text-transform: uppercase;">
+            Bound Record: Card <span id="res-play">0</span> | Skip <span id="res-skip">0</span>
+        </div>
+        
+        <textarea id="user-message" placeholder="บันทึกคำสัญญาถึงกัน..."></textarea>
+        
+        <div class="sig-container">
+            <div style="flex:1;"><canvas id="sig-1" class="sig-canvas"></canvas><div style="font-size:7px; color:#444; margin-top:5px;">SIGNATURE 1</div></div>
+            <div style="flex:1;"><canvas id="sig-2" class="sig-canvas"></canvas><div style="font-size:7px; color:#444; margin-top:5px;">SIGNATURE 2</div></div>
+        </div>
+        
+        <button id="seal-btn" onclick="archiveMemory()">SEAL THE BOUND</button>
+        <p style="font-size:8px; margin-top:20px; opacity:0.3; letter-spacing:5px;">WAREHOUSE • ETERNAL COLLECTION</p>
+    </div>
+</div>
+
+<script>
+    const cloudName = "dwcyyxyf2";
+    const baseUrl = `https://res.cloudinary.com/${cloudName}/`;
+    
+    const cardIds = {
+        1: "ไพ่ใบที่_1_c2l9us", 2: "ไพ่ใบที่_2_bercw2", 3: "ไพ่ใบที่_3_x3fcut", 4: "ไพ่ใบที่_4_icogst",
+        5: "ไพ่ใบที่_5_s4iz8f", 6: "ไพ่ใบที่_6_nxwfe0", 7: "ไพ่ใบที่_7_mpo7xv", 8: "ไพ่ใบที่_8_kzrwxl",
+        9: "ไพ่ใบที่_9_e1lnfe", 10: "ไพ่ใบที่_10_msz8zn", 11: "ไพ่ใบที่_11_kpee5k", 12: "ไพ่ใบที่_12_q9hd9i",
+        13: "ไพ่ใบที่_13_awpoxl", 14: "ไพ่ใบที่_14_to9nye", 15: "ไพ่ใบที่_15_ifyk1v", 16: "ไพ่ใบที่_16_kf12ui",
+        17: "ไพ่ใบที่_17_j03idh", 18: "ไพ่ใบที่_18_gfdkp1", 19: "ไพ่ใบที่_19_fhn1l3", 20: "ไพ่ใบที่_20_hmoqil",
+        21: "ไพ่ใบที่_21_iew0td", 22: "ไพ่ใบที่_22_ggauzx", 23: "ไพ่ใบที่_23_ewzrph", 24: "ไพ่ใบที่_24_geizxm",
+        25: "ไพ่ใบที่_25_tykss2", 26: "ไพ่ใบที่_26_seodk1", 27: "ไพ่ใบที่_27_gbldue", 28: "ไพ่ใบที่_28_yxgq72",
+        29: "ไพ่ใบที่_29_clg5pg", 30: "ไพ่ใบที่_30_l6xhma", 31: "ไพ่ใบที่_31_kh2r0a", 32: "ไพ่ใบที่_32_gktngr",
+        33: "ไพ่ใบที่_33_vim2cv", 34: "ไพ่ใบที่_34_gypcue", 35: "ไพ่ใบที่_35_v22klx", 36: "ไพ_ใบที่_36_g5pm4a",
+        37: "ไพ่ใบที่_37_e4xb7o", 38: "ไพ่ใบที่_38_bjgf84", 39: "ไพ่ใบที่_39_tkgzzg", 40: "ไพ่ใบที่_40_yaoro4"
+    };
+
+    const audioIds = {
+        tier1: "tier1_jsnunp", tier2: "tier2_dxphqc", 
+        tier3: "tier3_sxejc3", tier4: "tier4_vanllv",
+        click: "click_wgzmto"
+    };
+
+    let currentIndex = 1;
+    let skipCount = 0;
+    let playedCount = 0;
+    let currentTier = 0;
+    const totalCards = 40;
+    let assetsLoaded = false;
+
+    function preloadImages() {
+        let loaded = 0;
+        document.getElementById('click-sfx').src = `${baseUrl}video/upload/${audioIds.click}.mp3`;
+        
+        const safetyTimeout = setTimeout(() => {
+            if(!assetsLoaded) {
+                console.log("Loading timed out, forcing start...");
+                showStartButton();
+            }
+        }, 8000); 
+
+        for (let i = 1; i <= totalCards; i++) {
+            const img = new Image();
+            img.crossOrigin = "anonymous"; 
+            img.src = `${baseUrl}image/upload/${cardIds[i]}.png`;
+            img.onload = () => { loaded++; checkLoadComplete(loaded, safetyTimeout); };
+            img.onerror = () => { loaded++; checkLoadComplete(loaded, safetyTimeout); };
+        }
+    }
+
+    function checkLoadComplete(loaded, timeoutId) {
+        if (loaded === totalCards && !assetsLoaded) {
+            clearTimeout(timeoutId);
+            showStartButton();
+        }
+    }
+
+    function showStartButton() {
+        assetsLoaded = true;
+        document.getElementById('loading-info').innerText = "READY TO BEGIN";
+        document.getElementById('loading-info').style.opacity = "0.5";
+        document.getElementById('start-btn').classList.add('visible');
+    }
+
+    window.onload = () => {
+        preloadImages();
+        ['q1', 'q2', 'q3', 'q4'].forEach((id, i) => {
+            setTimeout(() => document.getElementById(id).classList.add('visible'), 1200 * (i + 1));
+        });
+    };
+
+    function startExperience() {
+        // Step 1: Unlock Audio
+        const music = document.getElementById('bg-music');
+        const sfx = document.getElementById('click-sfx');
+        sfx.play().then(() => sfx.pause()).catch(()=>{});
+        
+        music.volume = 0.4;
+        music.src = `${baseUrl}video/upload/${audioIds.tier1}.mp3`;
+        music.play().then(() => { currentTier = 1; }).catch(e => {});
+
+        // Step 2: Transition to Deep Talk
+        document.getElementById('intro-screen').style.opacity = "0";
+        setTimeout(() => {
+            document.getElementById('intro-screen').style.display = "none";
+            showDeepTalk(); // เปิด Deep Talk ก่อนเข้าเกม
+        }, 1500);
+    }
+
+    function showDeepTalk() {
+        document.getElementById('deep-talk-overlay').classList.add('active');
+    }
+
+    function confirmDeepTalk() {
+        playSfx();
+        document.getElementById('deep-talk-overlay').classList.remove('active');
+        
+        setTimeout(() => {
+            document.getElementById('warehouse-app').style.display = "block";
+            setTimeout(() => document.getElementById('warehouse-app').classList.add('active'), 50);
+            updateCard();
+        }, 1000);
+    }
+
+    function playMusic(tier) {
+        if (currentTier === tier) return;
+        currentTier = tier;
+        const music = document.getElementById('bg-music');
+        const audioUrl = `${baseUrl}video/upload/${audioIds['tier'+tier]}.mp3`;
+
+        let fadeOut = setInterval(() => {
+            if (music.volume > 0.05) music.volume -= 0.05;
+            else {
+                clearInterval(fadeOut);
+                music.src = audioUrl;
+                music.play().catch(e => console.log("Music switch error:", e));
+                let fadeIn = setInterval(() => {
+                    if (music.volume < 0.4) music.volume += 0.05;
+                    else clearInterval(fadeIn);
+                }, 150);
+            }
+        }, 50);
+    }
+
+    function updateCard() {
+        document.getElementById('card-count').innerText = currentIndex;
+        const wrapper = document.getElementById('card-wrapper');
+        const img = document.getElementById('card-image');
+        const sun = document.getElementById('sunflower-emoji');
+        const msg = document.getElementById('sunflower-msg');
+        
+        wrapper.style.opacity = "0";
+        wrapper.style.transform = "scale(0.95)";
+        
+        setTimeout(() => {
+            let tier = 1;
+            if(currentIndex > 32) tier = 4;
+            else if(currentIndex > 20) tier = 3;
+            else if(currentIndex > 8) tier = 2;
+            
+            wrapper.className = `card-container tier-${tier}`;
+            playMusic(tier);
+
+            if(currentIndex <= 8) { sun.innerText = "🌱"; msg.innerText = "ความลับของเรากำลังเริ่มผลิบาน..."; }
+            else if(currentIndex <= 20) { sun.innerText = "🌿"; msg.innerText = "ความเชื่อใจค่อยๆ เติบโตขึ้นในใจเรา"; }
+            else if(currentIndex <= 32) { sun.innerText = "🌻"; msg.innerText = "ความรักเบ่งบานในพื้นที่ที่ปลอดภัยที่สุด"; }
+            else { sun.innerText = "✨🌻✨"; msg.innerText = "ขอบคุณที่ให้พื้นที่ตรงนี้เป็น 'บ้าน' ของเรา"; }
+            
+            img.style.backgroundImage = `url('${baseUrl}image/upload/${cardIds[currentIndex]}.png')`;
+            wrapper.style.opacity = "1";
+            wrapper.style.transform = "scale(1)";
+        }, 400);
+    }
+
+    function handleNext() { playSfx(); playedCount++; nextLogic(); }
+    function handleSkip() { playSfx(); skipCount++; document.getElementById('skip-count').innerText = skipCount; nextLogic(); }
+
+    function nextLogic() {
+        if (currentIndex < totalCards) { currentIndex++; updateCard(); } 
+        else { showFinal(); }
+    }
+
+    function playSfx() {
+        const sfx = document.getElementById('click-sfx');
+        sfx.currentTime = 0; 
+        sfx.play().catch(()=>{});
+    }
+
+    function showFinal() {
+        document.getElementById('res-play').innerText = playedCount;
+        document.getElementById('res-skip').innerText = skipCount;
+        document.getElementById('warehouse-app').style.opacity = "0";
+        setTimeout(() => {
+            document.getElementById('final-overlay').classList.add('active');
+            initCanvas();
+        }, 1200);
+    }
+
+    function initCanvas() {
+        ['sig-1', 'sig-2'].forEach(id => {
+            const canvas = document.getElementById(id);
+            const ctx = canvas.getContext('2d');
+            canvas.width = canvas.offsetWidth; canvas.height = canvas.offsetHeight;
+            ctx.strokeStyle = "white"; ctx.lineWidth = 2.5; ctx.lineCap = "round";
+            let drawing = false;
+            const draw = (e) => {
+                if(!drawing) return;
+                const rect = canvas.getBoundingClientRect();
+                const x = (e.clientX || (e.touches && e.touches[0].clientX)) - rect.left;
+                const y = (e.clientY || (e.touches && e.touches[0].clientY)) - rect.top;
+                ctx.lineTo(x, y); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x, y);
+            };
+            canvas.addEventListener('mousedown', () => drawing = true);
+            canvas.addEventListener('touchstart', e => { drawing = true; e.preventDefault(); });
+            canvas.addEventListener('mousemove', draw);
+            canvas.addEventListener('touchmove', e => { draw(e); e.preventDefault(); });
+            window.addEventListener('mouseup', () => { drawing = false; ctx.beginPath(); });
+            window.addEventListener('touchend', () => { drawing = false; ctx.beginPath(); });
+        });
+    }
+
+    function archiveMemory() {
+        const flash = document.getElementById('flash-effect');
+        flash.style.opacity = "1";
+        
+        html2canvas(document.getElementById('capture-area'), { 
+            backgroundColor: "#000", 
+            scale: 2,
+            useCORS: true 
+        }).then(canvas => {
+            setTimeout(() => {
+                flash.style.opacity = "0";
+                const link = document.createElement('a');
+                link.download = 'Warehouse_Eternal.png';
+                link.href = canvas.toDataURL("image/png");
+                link.click();
+                
+                const sealBtn = document.getElementById('seal-btn');
+                sealBtn.innerText = "SAVED! RESTARTING...";
+                sealBtn.style.background = "#4CAF50";
+                sealBtn.style.color = "#fff";
+                
+                setTimeout(() => {
+                    location.reload(); 
+                }, 3000);
+                
+            }, 500);
+        }).catch(err => {
+            console.error("Capture failed:", err);
+            alert("เกิดข้อผิดพลาดในการบันทึกภาพ");
+            location.reload();
+        });
+    }
+</script>
+</body>
+</html>
